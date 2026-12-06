@@ -20,6 +20,7 @@
 #include "FTSHelper.h"
 #include "FTSIndex.h"
 #include "FTSUtils.h"
+#include "SearcherCache.h"
 #include "LuceneAnalyzerFactory.h"
 #include "LuceneUdr.h"
 #include "LuceneHeaders.h"
@@ -484,6 +485,8 @@ FB_UDR_BEGIN_PROCEDURE(dropIndex)
         const auto ftsDirectoryPath = getFtsDirectory(status, context);
         const auto indexDirectoryPath = ftsDirectoryPath / indexName;
         // If the directory exists, then delete it.
+        // A cached reader keeps its files open, which blocks the delete on Windows.
+        SearcherCache::evict(indexDirectoryPath);
         std::error_code ec;
         if (!removeIndexDirectory(indexDirectoryPath, ec)) {
             throwException(status, R"(Cannot delete index directory "%s". %s)", indexDirectoryPath.u8string().c_str(), ec.message().c_str());

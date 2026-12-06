@@ -24,6 +24,7 @@
 #include "LuceneUdr.h"
 #include "LuceneHeaders.h"
 #include "Relations.h"
+#include "SearcherCache.h"
 #include "TermAttribute.h"
 
 
@@ -190,8 +191,9 @@ FB_UDR_BEGIN_PROCEDURE(ftsSearch)
             }
 
             AnalyzerPtr analyzer = procedure->analyzerRepository->createAnalyzer(status, att, tra, sqlDialect, ftsIndex.analyzer);
-            searcher = newLucene<IndexSearcher>(ftsIndexDir, true);
-            
+            readerLease.reset(SearcherCache::acquire(indexDirectoryPath));
+            searcher = newLucene<IndexSearcher>(readerLease.get());
+
             std::string keyFieldName;
             auto fields = Collection<String>::newInstance();
             for (const auto& segment : ftsIndex.segments) {
@@ -250,6 +252,7 @@ FB_UDR_BEGIN_PROCEDURE(ftsSearch)
     AutoRelease<ITransaction> tra;
     RelationFieldInfo keyFieldInfo;
     String unicodeKeyFieldName;
+    ReaderLease readerLease;
     SearcherPtr searcher;
     QueryPtr query;
     TopDocsPtr docs;
